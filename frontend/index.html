@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photos Organizer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ── Sidebar ─────────────────────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        <span>Photos Organizer</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="gallery">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Galleria
+        </button>
+        <button class="nav-item" data-view="duplicates">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Duplicati
+          <span class="badge" id="badge-duplicates" hidden></span>
+        </button>
+        <button class="nav-item" data-view="organize">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          Organizza
+        </button>
+        <button class="nav-item" data-view="categories">
+          <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Categorie
+        </button>
+        <button class="nav-item" data-view="android-org">
+          <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/><line x1="9" y1="7" x2="15" y2="7"/></svg>
+          Organizza Android
+        </button>
+        <button class="nav-item" data-view="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Cerca &amp; Organizza
+        </button>
+        <button class="nav-item" data-view="stats">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Statistiche
+        </button>
+      </nav>
+
+      <div class="sidebar-scan">
+        <!-- Mode toggle -->
+        <div class="scan-mode-row">
+          <button class="scan-mode-btn active" id="mode-local" data-mode="local">Locale</button>
+          <button class="scan-mode-btn" id="mode-adb" data-mode="adb">ADB</button>
+        </div>
+
+        <!-- Local mode -->
+        <div id="scan-local-panel">
+          <div class="scan-folder-row">
+            <input id="folder-input" type="text" placeholder="/Volumes/Phone/DCIM" class="folder-input" />
+            <button id="btn-browse-local" class="btn btn-secondary btn-sm btn-icon" title="Sfoglia cartelle">&#128193;</button>
+            <button id="btn-scan" class="btn btn-accent btn-sm">Scansiona</button>
+          </div>
+          <div class="scan-limit-row">
+            <label class="scan-limit-label" title="Lascia vuoto per nessun limite">Limite file:</label>
+            <input id="max-files-local" type="number" min="1" placeholder="tutti" class="input-sm input-narrow" />
+          </div>
+        </div>
+
+        <!-- ADB mode -->
+        <div id="scan-adb-panel" class="hidden">
+          <div id="adb-device-info" class="adb-device-info">
+            <span id="adb-status-dot" class="adb-dot adb-dot-off"></span>
+            <span id="adb-status-label">Verifica dispositivo…</span>
+          </div>
+          <div class="scan-folder-row">
+            <input id="adb-remote-dir" type="text" value="/sdcard/DCIM" class="folder-input" />
+            <button id="btn-browse-adb" class="btn btn-secondary btn-sm btn-icon" title="Sfoglia cartelle dispositivo">&#128193;</button>
+            <button id="btn-adb-scan" class="btn btn-accent btn-sm">Scansiona</button>
+          </div>
+          <div class="scan-limit-row">
+            <label class="scan-limit-label" title="Lascia vuoto per nessun limite">Limite file:</label>
+            <input id="max-files-adb" type="number" min="1" placeholder="tutti" class="input-sm input-narrow" />
+          </div>
+        </div>
+
+        <div id="scan-progress" class="scan-progress hidden">
+          <div class="progress-bar"><div class="progress-fill" id="scan-fill"></div></div>
+          <div class="scan-progress-row">
+            <span id="scan-label" class="scan-label">Avvio…</span>
+            <button id="btn-scan-stop" class="btn btn-danger btn-xs">&#9632; Stop</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Main ────────────────────────────────────────────────────────── -->
+    <main class="main">
+
+      <!-- Gallery -->
+      <section class="view active" id="view-gallery">
+        <header class="view-header">
+          <h2>Galleria</h2>
+          <div class="toolbar">
+            <input id="gallery-search" type="search" placeholder="Cerca…" class="search-input" />
+            <select id="gallery-category" class="select-sm"></select>
+            <input id="gallery-from" type="date" class="input-sm" title="Da" />
+            <input id="gallery-to"   type="date" class="input-sm" title="A" />
+            <select id="gallery-sort" class="select-sm">
+              <option value="taken_at|DESC">Data ↓</option>
+              <option value="taken_at|ASC">Data ↑</option>
+              <option value="file_size|DESC">Dimensione ↓</option>
+              <option value="file_name|ASC">Nome ↑</option>
+            </select>
+            <button id="btn-delete-selected" class="btn btn-danger btn-sm hidden">
+              Elimina selezionate (<span id="selected-count">0</span>)
+            </button>
+          </div>
+        </header>
+        <div id="photo-grid" class="photo-grid"></div>
+        <div id="gallery-pagination" class="pagination"></div>
+      </section>
+
+      <!-- Duplicates -->
+      <section class="view" id="view-duplicates">
+        <header class="view-header">
+          <h2>Duplicati</h2>
+          <div class="toolbar">
+            <button id="btn-detect-dupes" class="btn btn-accent">Rileva duplicati</button>
+            <button id="btn-bulk-delete" class="btn btn-danger btn-sm" disabled>Elimina tutti i doppioni</button>
+            <label class="checkbox-label">
+              <input type="checkbox" id="use-ai-check" />
+              Usa AI (Ollama) per casi dubbi
+            </label>
+          </div>
+        </header>
+        <div id="dupes-progress" class="dupes-progress hidden">
+          <div class="progress-bar"><div class="progress-fill" id="dupes-fill"></div></div>
+          <span id="dupes-label">Avvio…</span>
+        </div>
+        <div id="dupes-list" class="dupes-list"></div>
+      </section>
+
+      <!-- Organize -->
+      <section class="view" id="view-organize">
+        <header class="view-header">
+          <h2>Organizza per data</h2>
+        </header>
+        <div class="organize-form card">
+          <div class="form-row">
+            <label>Cartella di destinazione</label>
+            <div class="input-browse-row">
+              <input id="org-target" type="text" placeholder="/Users/me/Foto organizzate" class="input-full" />
+              <button id="btn-browse-org" class="btn btn-secondary btn-sm btn-icon" title="Sfoglia cartelle">&#128193;</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Struttura cartelle</label>
+            <select id="org-mode" class="select-sm">
+              <option value="year-month-day">Anno / Mese / Giorno</option>
+              <option value="year-month" selected>Anno / Mese</option>
+              <option value="year">Solo Anno</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Operazione</label>
+            <div class="radio-group">
+              <label><input type="radio" name="org-op" value="copy" checked /> Copia</label>
+              <label><input type="radio" name="org-op" value="move" /> Sposta</label>
+            </div>
+          </div>
+          <div class="form-row form-row-filters">
+            <label>Filtro categoria (opzionale)</label>
+            <select id="org-category" class="select-sm"></select>
+          </div>
+          <div class="form-actions">
+            <button id="btn-org-preview" class="btn btn-secondary">Anteprima</button>
+            <button id="btn-org-execute" class="btn btn-accent" disabled>Esegui</button>
+          </div>
+        </div>
+        <div id="org-preview" class="org-preview hidden">
+          <h3 id="org-preview-title"></h3>
+          <div id="org-preview-list" class="org-preview-list"></div>
+        </div>
+        <div id="org-result" class="org-result hidden card"></div>
+      </section>
+
+      <!-- Categories -->
+      <section class="view" id="view-categories">
+        <header class="view-header">
+          <h2>Categorie</h2>
+          <button id="btn-new-category" class="btn btn-accent btn-sm">+ Nuova</button>
+        </header>
+        <div id="categories-list" class="categories-list"></div>
+      </section>
+
+      <!-- Smart Search & Organize -->
+      <section class="view" id="view-search">
+        <header class="view-header">
+          <h2>Cerca &amp; Organizza</h2>
+        </header>
+
+        <!-- Search card -->
+        <div class="card">
+          <div class="search-input-row">
+            <input id="search-query" type="text"
+              placeholder='Es. "foto di donna", "screenshot", "tramonto al mare"…'
+              class="input-full" />
+            <label class="ai-toggle-label" title="Usa AI visiva (Ollama) per capire il contenuto">
+              <input type="checkbox" id="search-use-ai" checked />
+              <span>AI</span>
+            </label>
+            <button id="btn-search-photos" class="btn btn-accent">Cerca</button>
+            <button id="btn-search-stop" class="btn btn-secondary hidden">Stop</button>
+          </div>
+          <div id="search-progress" class="hidden" style="margin-top:10px">
+            <div class="progress-bar" style="margin:0"><div class="progress-fill" id="search-fill"></div></div>
+            <span id="search-label" class="scan-label">Ricerca in corso…</span>
+          </div>
+        </div>
+
+        <!-- Toolbar (visible when results exist) -->
+        <div id="search-toolbar" class="search-toolbar hidden">
+          <!-- Row 1: counts + selection + category -->
+          <div class="search-tb-row">
+            <span id="search-found-count" class="search-count"></span>
+            <span id="search-sel-count" class="search-sel-badge"></span>
+            <div class="search-toolbar-actions">            <button id="btn-srw-open" class="btn btn-accent btn-sm" disabled>Rivedi una per una →</button>              <button id="btn-search-sel-all" class="btn btn-secondary btn-sm">Seleziona tutte</button>
+              <button id="btn-search-sel-none" class="btn btn-secondary btn-sm">Deseleziona</button>
+              <input id="search-cat-input" type="text" placeholder="Categoria…"
+                class="input-sm" list="search-cat-datalist" autocomplete="off" />
+              <datalist id="search-cat-datalist"></datalist>
+              <button id="btn-search-assign" class="btn btn-accent btn-sm" disabled>Assegna categoria</button>
+            </div>
+          </div>
+          <!-- Row 2: delete + move to folder -->
+          <div class="search-tb-row search-tb-actions">
+            <button id="btn-search-delete" class="btn btn-danger btn-sm" disabled>Elimina selezionate</button>
+            <div class="search-tb-sep"></div>
+            <div class="input-browse-row">
+              <input id="search-move-dest" type="text" placeholder="Cartella di destinazione…" class="input-sm input-move-dest" />
+              <button id="btn-search-browse-move" class="btn btn-secondary btn-sm btn-icon" title="Sfoglia">&#128193;</button>
+            </div>
+            <div class="radio-group">
+              <label><input type="radio" name="search-move-op" value="copy" checked /> Copia</label>
+              <label><input type="radio" name="search-move-op" value="move" /> Sposta</label>
+            </div>
+            <button id="btn-search-move" class="btn btn-secondary btn-sm" disabled>Esegui</button>
+          </div>
+        </div>
+
+        <!-- Results grid -->
+        <div id="search-results" class="photo-grid"></div>
+      </section>
+
+      <!-- Android Organizer -->
+      <section class="view" id="view-android-org">
+        <header class="view-header">
+          <h2>Organizza Android</h2>
+        </header>
+
+        <!-- Card 1: Auto-categorize -->
+        <div class="card aorg-card">
+          <div class="aorg-card-header">
+            <div>
+              <h3>Categorizzazione automatica</h3>
+              <p class="aorg-desc">Assegna una categoria a tutte le foto non classificate.<br>
+                Primo passaggio: regole sul percorso (WhatsApp, Screenshot, …).<br>
+                Secondo passaggio: AI visiva (Ollama) per le restanti.</p>
+            </div>
+            <button id="btn-auto-cat" class="btn btn-accent">Avvia</button>
+          </div>
+          <div id="auto-cat-progress" class="hidden">
+            <div class="progress-bar" style="margin:0"><div class="progress-fill" id="auto-cat-fill"></div></div>
+            <span id="auto-cat-label" class="scan-label">Avvio…</span>
+          </div>
+          <div id="auto-cat-result" class="aorg-result hidden"></div>
+        </div>
+
+        <!-- Card 2: Sposta / Copia su Android -->
+        <div class="card aorg-card">
+          <h3>Sposta / Copia su Android</h3>
+          <p class="aorg-desc">Organizza le foto di una categoria in una cartella sul dispositivo.</p>
+          <div class="form-row">
+            <label>Categoria sorgente</label>
+            <select id="adb-org-category" class="select-sm">
+              <option value="">— Seleziona —</option>
+            </select>
+            <span id="adb-org-count" class="aorg-count"></span>
+          </div>
+          <div class="form-row">
+            <label>Cartella di destinazione (sul telefono)</label>
+            <div class="input-browse-row">
+              <input id="adb-org-dest" type="text" placeholder="/sdcard/OrganizzateFoto" class="input-full" />
+              <button id="btn-browse-adb-org" class="btn btn-secondary btn-sm btn-icon" title="Sfoglia dispositivo">&#128193;</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Operazione</label>
+            <div class="radio-group">
+              <label><input type="radio" name="adb-org-op" value="copy" checked /> Copia</label>
+              <label><input type="radio" name="adb-org-op" value="move" /> Sposta</label>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button id="btn-adb-org-execute" class="btn btn-accent" disabled>Esegui</button>
+          </div>
+          <div id="adb-org-progress" class="hidden">
+            <div class="progress-bar" style="margin:0"><div class="progress-fill" id="adb-org-fill"></div></div>
+            <span id="adb-org-label" class="scan-label">Avvio…</span>
+          </div>
+          <div id="adb-org-result" class="aorg-result hidden"></div>
+        </div>
+      </section>
+
+      <!-- Stats -->
+      <section class="view" id="view-stats">
+        <header class="view-header"><h2>Statistiche</h2></header>
+        <div id="stats-content" class="stats-grid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ── Lightbox ──────────────────────────────────────────────────────── -->
+  <div id="lightbox" class="lightbox hidden">
+    <button class="lightbox-close" id="lb-close">✕</button>
+    <button class="lightbox-nav lightbox-prev" id="lb-prev">‹</button>
+    <div class="lightbox-content">
+      <img id="lb-img" src="" alt="" />
+      <div id="lb-meta" class="lb-meta"></div>
+    </div>
+    <button class="lightbox-nav lightbox-next" id="lb-next">›</button>
+  </div>
+
+  <!-- ── Category modal ────────────────────────────────────────────────── -->
+  <div id="modal-category" class="modal hidden">
+    <div class="modal-box">
+      <h3>Nuova Categoria</h3>
+      <label>Nome <input id="cat-name" type="text" class="input-full" placeholder="es. Viaggi" /></label>
+      <label>Colore <input id="cat-color" type="color" value="#6366f1" /></label>
+      <label>Descrizione <input id="cat-desc" type="text" class="input-full" placeholder="opzionale" /></label>
+      <div class="modal-actions">
+        <button id="btn-cat-cancel" class="btn btn-secondary">Annulla</button>
+        <button id="btn-cat-save" class="btn btn-accent">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADB Folder Browser modal ──────────────────────────────────────── -->
+  <div id="modal-adb-browser" class="modal hidden">
+    <div class="modal-box" style="max-width:480px">
+      <h3>Sfoglia dispositivo</h3>
+      <div id="adb-browser-breadcrumb" class="adb-breadcrumb"></div>
+      <div id="adb-browser-list" class="adb-dir-list">
+        <span class="adb-loading">Caricamento…</span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-adb-browser-cancel" class="btn btn-secondary">Annulla</button>
+        <button id="btn-adb-browser-select" class="btn btn-accent">Seleziona questa cartella</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Search review wizard ───────────────────────────────────────────── -->
+  <div id="modal-search-review" class="modal hidden">
+    <div class="modal-box srw-box">
+      <div class="srw-header">
+        <div>
+          <span class="srw-title">Revisione foto trovate</span>
+          <span id="srw-counter" class="bulk-del-counter"></span>
+        </div>
+        <button id="btn-srw-stop" class="btn btn-secondary btn-sm">× Interrompi</button>
+      </div>
+      <div class="progress-bar" style="margin:0">
+        <div class="progress-fill" id="srw-fill"></div>
+      </div>
+      <div class="srw-photo-area">
+        <img id="srw-img" class="srw-img" src="" alt="" />
+        <div id="srw-info" class="srw-info"></div>
+      </div>
+      <div class="srw-move-row">
+        <div class="input-browse-row" style="flex:1">
+          <input id="srw-dest" type="text" placeholder="Cartella di destinazione (per Sposta/Copia)…"
+            class="input-sm" style="flex:1" />
+          <button id="btn-srw-browse" class="btn btn-secondary btn-sm btn-icon" title="Sfoglia">&#128193;</button>
+        </div>
+        <div class="radio-group">
+          <label><input type="radio" name="srw-op" value="copy" checked /> Copia</label>
+          <label><input type="radio" name="srw-op" value="move" /> Sposta</label>
+        </div>
+      </div>
+      <div class="srw-actions">
+        <button id="btn-srw-delete" class="btn btn-danger">&#128465; Elimina dal disco</button>
+        <button id="btn-srw-move" class="btn btn-secondary" disabled>&#128194; Copia</button>
+        <button id="btn-srw-skip" class="btn btn-secondary">Salta &#8594;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Bulk-delete wizard ────────────────────────────────────────────── -->
+  <div id="modal-bulk-del" class="modal hidden">
+    <div class="modal-box bulk-del-box">
+      <div class="bulk-del-header">
+        <div>
+          <span class="bulk-del-title">Eliminazione guidata duplicati</span>
+          <span id="bulk-del-counter" class="bulk-del-counter"></span>
+        </div>
+        <button id="btn-bulk-stop" class="btn btn-secondary btn-sm">× Interrompi</button>
+      </div>
+      <div class="progress-bar" style="margin:0">
+        <div class="progress-fill" id="bulk-del-fill"></div>
+      </div>
+      <div id="bulk-del-group-info" class="bulk-del-group-info"></div>
+      <div id="bulk-del-photos" class="dupe-photos bulk-del-photos"></div>
+      <div class="bulk-del-footer">
+        <label class="checkbox-label">
+          <input type="checkbox" id="bulk-del-disk" />
+          Cancella anche dal disco / telefono
+        </label>
+        <div class="bulk-del-btns">
+          <button id="btn-bulk-skip" class="btn btn-secondary btn-sm">Salta →</button>
+          <button id="btn-bulk-apply" class="btn btn-danger btn-sm">Elimina selezionate e avanti →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Confirm modal ─────────────────────────────────────────────────── -->
+  <div id="modal-confirm" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="confirm-title">Conferma</h3>
+      <p id="confirm-message"></p>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" class="btn btn-secondary">Annulla</button>
+        <button id="btn-confirm-ok" class="btn btn-danger">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Overlay ────────────────────────────────────────────────────────── -->
+  <div id="overlay" class="overlay hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
